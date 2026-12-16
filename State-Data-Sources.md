@@ -6,7 +6,7 @@ _Last reviewed: December 15, 2026. Sources were checked to resolve, but each row
 
 **Summary:** 24 of 51 jurisdictions publish a full list you can download or query, 20 offer a lookup tool, and 7 have no usable statewide source. 15 also publish expired, closed or non-renewed licenses (the "Closure lead" column).
 
-**How to use state lists:** use them to find new breweries, not to confirm closures. Permits run for a year and outlast a closure by months, so confirm every closure with news coverage or the brewery's own posts. The "Can't see" column lists the Open Brewery DB types each source misses; only Connecticut has been tested so far.
+**How to use state lists:** use them to find new breweries, not to confirm closures. Permits run for a year and outlast a closure by months, so confirm every closure with news coverage or the brewery's own posts. The "Can't see" column lists the Open Brewery DB types each source misses; Connecticut and Vermont have been tested so far.
 
 ## National sources
 
@@ -33,7 +33,7 @@ TTB does [not publish a list of brewers](https://www.ttb.gov/resources/data-stat
 | New York | State Liquor Authority | [Active Licenses](https://data.ny.gov/d/9s3h-dpkz) and [Inactive Licenses](https://data.ny.gov/d/6dg3-2z7i) on data.ny.gov | Open data API | Brewer-type classes (confirm codes) | Untested; likely: brewpub, cidery, contract, taproom, beergarden, non-alcoholic | Yes: inactive dataset | Check refresh rate |
 | Pennsylvania | PLCB | [PLCB+ license search](https://www.pa.gov/agencies/lcb/licensing/search-licenses) | HTML lookup; no bulk roster | Brewery (G), Brewery Pub (GP), Brewery Storage (GS) | Untested; likely: cidery, contract, taproom, beergarden, non-alcoholic | Not exposed |  |
 | Rhode Island | DBR | [Liquor page](https://dbr.ri.gov/real-estate-and-commercial-licensing/liquor): report generator ("Brewery and Distillery and Winery", "Brewpub") | Report tool | Brewery, Brewpub | Untested; likely: cidery, contract, taproom, beergarden, non-alcoholic | Not confirmed | Retail licenses are municipal |
-| Vermont | Division of Liquor Control | [Licensee databases](https://liquorcontrol.vermont.gov/enforcement/suspended-licenses): active, unrenewed, suspended, revoked | Embedded public database; export to confirm | Manufacturer (malt) | Untested; likely: brewpub, cidery, contract, taproom, beergarden, non-alcoholic | Yes: unrenewed means expired |  |
+| Vermont | Department of Liquor and Lottery, Division of Liquor Control | [Licensee databases](https://liquorcontrol.vermont.gov/enforcement/suspended-licenses): embedded Power BI reports "License_Status" and "unrenewed" | Public Power BI "publish to web"; read-only public query tested; UI export not verified | `Malt Manufacturer`; `Vinous Manufacturer` for further cidery research. `MMFM` rows are farmers-market permits, not independent brewery premises | Tested: Malt Manufacturer includes brewpubs and some cideries. It misses Vinous-only cideries and can miss contract brands and retail-only taprooms; non-alcoholic and beer-garden coverage unverified | Yes: expired/unrenewed licenses are leads only, not closure evidence | Tested December 15, 2026; details and reuse caveat below |
 
 ## Midwest
 
@@ -119,7 +119,7 @@ By state:
 | Pennsylvania | [Brewers of Pennsylvania directory](https://www.brewersofpa.org/breweries) | Guild directory | No | Copyright notice only |
 | Pennsylvania | [Breweries in PA: closings](https://breweriesinpa.com/category/closing/) | News roundup | Yes | Copyright notice only |
 | Rhode Island | [Rhode Island Brewers Guild directory](https://www.ribrewersguild.org/breweries) | Guild directory | No | No terms found |
-| Vermont | [Vermont Brewers Association directory](https://www.vermontbrewers.com/breweries/) | Guild directory | No | No terms found |
+| Vermont | [Vermont Brewers Association directory](https://www.vermontbrewers.com/breweries/) | Guild directory | No | No terms found; automated access hit a bot challenge on December 15, 2026. Do not bypass it or bulk-copy the directory |
 | Illinois | [Illinois Craft Brewers Guild directory](https://web.illinoisbeer.org/Brewer-Members) | Guild directory | No | Copyright notice only |
 | Indiana | [Indiana Brewers Guild directory](https://drinkin.beer/members/breweries/) | Guild directory | No | Copyright notice only |
 | Iowa | [Iowa Brewers Guild directory](https://www.iowabeer.org/brewerymemberdirectory/) | Guild directory | No | No terms found |
@@ -171,6 +171,17 @@ By state:
 | Utah | [Utah Brewers Guild directory](https://utahbrewersguild.org/our-members) | Guild directory | No | Copyright notice only |
 | Washington | [Washington Beer Blog Brewery Maps](https://washingtonbeerblog.com/washington-breweries/) | Tracker | No | Copyright notice only |
 | Wyoming | [Wyoming Craft Brewers Guild directory](https://www.wyocraftbrewersguild.com/breweries/) | Guild directory | No | No terms found |
+
+## Vermont dry-run findings — December 15, 2026
+
+- **Access:** the licensee page embeds two Power BI government-cloud public reports, titled `License_Status` and `unrenewed`. Their public resource keys are in the iframe URLs. The tested read-only access used the public report's `modelsAndExploration` metadata and `querydata` endpoint with the same resource key, without authentication or bypassing access controls. No downloadable CSV or UI export was verified.
+- **Reuse remains unresolved:** the state page says "All rights reserved"; the linked [Vermont web policies](https://www.vermont.gov/policies) do not explicitly grant bulk reuse or address automated queries. Public access and a working query endpoint are not a reuse license. Confirm permission or applicable terms before future bulk extraction/redistribution. The technical test was user-authorized, which is not permission from the publisher.
+- **Snapshot, not statewide brewery totals:** filtering `License_Status` to `Malt Manufacturer` returned 121 license rows: 77 active and 44 expired. A separate `MMFM` check returned 16 farmers-market permit rows (4 active, 12 expired); exclude those as independent premises. These are licenses, not unique breweries. No report refresh timestamp was captured, and the Vinous Manufacturer class was not audited.
+- **Fields and normalization:** retain the corporate/legal name, DBA, license number, license class/status, license dates, and premises fields. Put DBA in `name` and the legal name in `alternate_name`/`trade_name`; preserve status annotations such as `(OOB)` separately rather than treating them as part of the brewery name. The source has no website column. Never publish owners' personal names or private residential addresses.
+- **Coverage:** Malt Manufacturer includes brewpubs (for example, Madison) and cideries (Stowe Cider and Vermont Hard Cider Company), so neither type is categorically absent. Research `Vinous Manufacturer` and the [TTB wine-producer list](https://www.ttb.gov/resources/data-statistics/list-of-permittees) for cideries not covered by the malt class; skip mead-only producers. Contract brands, retail-only taprooms, and non-alcoholic brewers need independent discovery. The guild directory could not be checked beyond its bot challenge.
+- **Identity and premises:** different licenses can represent a production plant, old premises, a farmers market, or the same business under a legal name. For example, Manchester Brewing Company, LLC corresponds to Lost Marble at the same public location; do not infer a rebrand from the legal name alone. Verify public access before proposing additional locations.
+- **Locality mismatches:** St. Albans/Saint Albans, Essex/Essex Junction, Newport Town/Newport, Braintree/Randolph, and Tunbridge/Chelsea can differ between licensed and published visiting addresses. Exact-city matching produced false reverse misses. Compare street, postal code, region/country, and identity together; a shared ZIP or brand name alone does not establish a location.
+- **Status:** an active license did not establish operation, and an expired license did not establish closure. Vermont Pub & Brewery's license was still active after its reported November 14, 2026 closure ([WCAX](https://www.wcax.com/2026/10/27/vermont-pub-brewery-announces-closure-after-almost-38-years/)); Lost Nation's expired license conflicted with its [current taproom site](https://lostnationbrewing.com/). Resolve such cases with brewery announcements or dated news, not license status alone.
 
 ## Notes
 
